@@ -107,20 +107,38 @@ struct ContentView: View {
                         }
                     }
                 }
-                field("BIOS", $model.config.biosFile, "None")
-                field("UEFI x64", $model.config.uefi64File, "None")
-                field("iPXE script", $model.config.ipxeFile, "None")
+                Picker("Clients load", selection: $model.config.useSingleFile) {
+                    Text("Boot menu").tag(false)
+                    Text("One file").tag(true)
+                }
+                .pickerStyle(.segmented)
+                if model.config.useSingleFile {
+                    LabeledContent("File") {
+                        Text(model.config.singleFile.isEmpty ? "None" : model.config.singleFile).lineLimit(1).truncationMode(.middle)
+                        Button("Choose File…", action: chooseFile)
+                    }
+                    Text(model.config.mode == .proxy
+                        ? "Every PXE client loads this file. Routers and boards that are not PXE clients need the DHCP server mode."
+                        : "Every client that asks for an address is sent this file, such as a .bin or .elf image.")
+                        .font(.callout).foregroundStyle(.secondary)
+                } else {
+                    field("BIOS", $model.config.biosFile, "None")
+                    field("UEFI x64", $model.config.uefi64File, "None")
+                    field("iPXE script", $model.config.ipxeFile, "None")
+                }
                 if !model.missingFiles.isEmpty {
                     LabeledContent {
-                        Button("Add Bundled Files", action: model.addBootFiles)
+                        if !model.config.useSingleFile { Button("Add Bundled Files", action: model.addBootFiles) }
                     } label: {
                         Text("Missing: \(model.missingFiles.joined(separator: ", "))").foregroundStyle(.orange)
                     }
                 }
             }
             Section("Advanced", isExpanded: $showAdvanced) {
-                field("UEFI x86", $model.config.uefi32File, "None")
-                field("UEFI ARM64", $model.config.arm64File, "None")
+                if !model.config.useSingleFile {
+                    field("UEFI x86", $model.config.uefi32File, "None")
+                    field("UEFI ARM64", $model.config.arm64File, "None")
+                }
                 Toggle("TFTP server", isOn: $model.config.tftpEnabled)
                 Toggle("HTTP server", isOn: $model.config.httpEnabled)
                 TextField("HTTP port", value: $model.config.httpPort, format: .number.grouping(.never))
@@ -153,6 +171,20 @@ struct ContentView: View {
         panel.canCreateDirectories = true
         panel.directoryURL = URL(fileURLWithPath: model.config.root)
         if panel.runModal() == .OK, let url = panel.url { model.config.root = url.path }
+    }
+
+    /// A file outside the boot folder makes its own folder the boot folder.
+    private func chooseFile() {
+        let panel = NSOpenPanel()
+        panel.directoryURL = URL(fileURLWithPath: model.config.root)
+        guard panel.runModal() == .OK, let path = panel.url?.resolvingSymlinksInPath().path else { return }
+        let root = URL(fileURLWithPath: model.config.root).resolvingSymlinksInPath().path + "/"
+        if path.hasPrefix(root) {
+            model.config.singleFile = String(path.dropFirst(root.count))
+        } else {
+            model.config.root = (path as NSString).deletingLastPathComponent
+            model.config.singleFile = (path as NSString).lastPathComponent
+        }
     }
 
     // MARK: Activity

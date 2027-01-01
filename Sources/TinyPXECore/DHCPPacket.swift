@@ -24,7 +24,7 @@ struct DHCPPacket {
     init() {}
 
     init?(_ data: [UInt8]) {
-        guard data.count >= 240, Array(data[236..<240]) == Self.magic else { return nil }
+        guard data.count >= 236 else { return nil }
         func ip(_ at: Int) -> IPv4 { IPv4(raw: data[at..<at + 4].reduce(0) { $0 << 8 | UInt32($1) }) }
         (op, htype, hlen) = (data[0], data[1], data[2])
         guard htype == 1, hlen == 6 else { return nil }
@@ -32,6 +32,8 @@ struct DHCPPacket {
         ciaddr = ip(12); yiaddr = ip(16); siaddr = ip(20); giaddr = ip(24)
         chaddr = Array(data[28..<44])
         file = String(decoding: data[108..<236].prefix { $0 != 0 }, as: UTF8.self)
+        // Original BOOTP (RFC 951) clients send no magic number and so no options.
+        guard data.count >= 240, Array(data[236..<240]) == Self.magic else { return }
         var at = 240
         while at < data.count, data[at] != 255 {
             if data[at] == 0 { at += 1; continue }

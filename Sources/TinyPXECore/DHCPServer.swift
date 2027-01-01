@@ -160,7 +160,8 @@ final class DHCPResponder {
 
     private func grant(_ type: DHCPType?, _ request: DHCPPacket, _ client: inout ClientInfo, _ ip: IPv4) -> Reply {
         client.ip = ip
-        let wantsBoot = client.isPXE || client.isIPXE || type == nil
+        // Routers and boards often boot over plain DHCP without calling themselves PXE clients.
+        let wantsBoot = client.isPXE || client.isIPXE || type == nil || settings.config.useSingleFile
         let file = wantsBoot ? bootFile(for: client, log: type != .offer) : nil
         if !wantsBoot, type == .ack {
             events.log(.info, "DHCP", "\(client.mac) got \(ip)")

@@ -13,6 +13,10 @@ public struct ServerConfig: Codable, Equatable, Sendable {
     public var mode = DHCPMode.proxy
     public var root = ""
 
+    /// Send `singleFile` to every client instead of choosing by client type.
+    public var useSingleFile = false
+    public var singleFile = ""
+
     public var biosFile = "ipxe-undionly.kpxe"
     public var uefi64File = "ipxe-x86_64.efi"
     public var uefi32File = "ipxe-i386.efi"
@@ -80,6 +84,8 @@ public struct ServerSettings: Sendable {
         guard !path.isEmpty, FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue
         else { throw NetError("The boot folder does not exist: \(path)") }
         root = path
+
+        if config.useSingleFile, config.singleFile.isEmpty { throw NetError("Choose the file that clients should load.") }
 
         func address(_ text: String, _ label: String) throws -> IPv4? {
             if text.trimmingCharacters(in: .whitespaces).isEmpty { return nil }
@@ -150,15 +156,15 @@ public struct ServerSettings: Sendable {
 
     /// Plain boot file names that are configured but not present in the boot folder.
     public var missingFiles: [String] {
-        [config.biosFile, config.uefi64File, config.uefi32File, config.arm64File,
-         config.ipxeFile.replacingOccurrences(of: "@url/", with: "")]
+        (config.useSingleFile ? [config.singleFile] : [config.biosFile, config.uefi64File, config.uefi32File, config.arm64File,
+         config.ipxeFile.replacingOccurrences(of: "@url/", with: "")])
             .filter { !$0.isEmpty && !$0.contains("@") && !$0.contains("://") }
             .filter { FileResolver(root: root).resolve($0) == nil }
     }
 
     func bootFile(for client: ClientInfo) -> String? {
         let template: String
-        if client.isIPXE { template = config.ipxeFile } else {
+        if config.useSingleFile { template = config.singleFile } else if client.isIPXE { template = config.ipxeFile } else {
             switch client.arch {
             case 0: template = config.biosFile
             case 6: template = config.uefi32File

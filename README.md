@@ -26,6 +26,14 @@ The boot folder is `~/TinyPXE`. On first launch it is filled with iPXE, wimboot 
 - **Debian 13** and **netboot.xyz** are ready in the menu and load from the internet.
 - **Windows Setup**: copy the contents of a Windows ISO to `~/TinyPXE/windows`.
 
+### One file for every client
+
+To boot a router, dev board or other device straight into an image, set **Clients load** to **One file** and choose the `.bin`, `.elf` or other file. The choice is remembered; while the server runs, every device that network-boots gets that file with no menu. Use this on a direct cable in DHCP server mode, because devices that do not identify as PXE clients are ignored in ProxyDHCP mode.
+
+- If the file is outside the boot folder, its folder becomes the boot folder and is readable by the network while the server runs.
+- The device's bootloader must support the format; the file is sent unchanged.
+- Some bootloaders ignore the offered name and request a fixed one, such as `recovery.bin`. The log shows the requested name; give your file that name.
+
 ### File names
 
 The iPXE script (and any boot file) may contain:

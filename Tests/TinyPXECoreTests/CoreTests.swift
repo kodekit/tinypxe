@@ -121,6 +121,26 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(ask(r, relayed)?.1, Endpoint(ip: relayed.giaddr, port: 67))
     }
 
+    func testSingleFileGoesToEveryClient() throws {
+        XCTAssertThrowsError(try settings { $0.useSingleFile = true })
+        let r = try responder { $0.mode = .dhcp; $0.useSingleFile = true; $0.singleFile = "initramfs.elf" }
+        let router = packet(.discover, arch: nil, [(60, Array("Mips_boot".utf8))])
+        let offer = try XCTUnwrap(ask(r, router)).0
+        XCTAssertEqual(offer.file, "initramfs.elf")
+        XCTAssertEqual(offer.siaddr, lan.ip)
+        XCTAssertNil(offer[60])
+        XCTAssertEqual(ask(r, packet(.request, arch: nil, [(50, offer.yiaddr.bytes)]))?.0.file, "initramfs.elf")
+        for arch in [0, 7, 11] as [UInt8] { XCTAssertEqual(ask(r, packet(.discover, arch: arch))?.0.file, "initramfs.elf") }
+        XCTAssertEqual(ask(r, packet(.discover, ipxe: true))?.0.file, "initramfs.elf")
+        // RFC 951 request: no magic number, zero-filled vendor area.
+        let bootp = Array(packet(nil, arch: nil).encoded().prefix(236)) + [UInt8](repeating: 0, count: 64)
+        let reply = try XCTUnwrap(r.handle(bootp, from: peer, boot: false)).packet
+        XCTAssertEqual(reply.file, "initramfs.elf")
+        XCTAssertNotEqual(reply.yiaddr, .zero)
+        let proxy = try responder { $0.useSingleFile = true; $0.singleFile = "initramfs.elf" }
+        XCTAssertNil(ask(proxy, router), "proxy mode must ignore ordinary DHCP clients")
+    }
+
     func testMACFilterAndMalformedPackets() throws {
         let r = try responder { $0.allowedMACs = "52:54:00:12:34:56" }
         XCTAssertNotNil(ask(r, packet(.discover)))

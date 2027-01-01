@@ -6,6 +6,7 @@ usage: tinypxe --interface NAME --root FOLDER [options]
   --list               list network interfaces and exit
   --config FILE        load settings from a JSON file; later flags override it
   --mode proxy|dhcp    proxy (default) works beside an existing DHCP server
+  --file NAME          send this one file to every client (.bin, .elf, .efi ...)
   --pool FIRST-LAST    address range for dhcp mode
   --router IP / --dns IP[,IP]
   --http-port PORT     default 80; 0 turns HTTP off
@@ -37,6 +38,7 @@ while !arguments.isEmpty {
         do { config = try ServerConfig.decode(Data(contentsOf: URL(fileURLWithPath: next(flag)))) } catch { fail(error.localizedDescription) }
     case "--interface": config.interface = next(flag)
     case "--root": config.root = next(flag)
+    case "--file": (config.useSingleFile, config.singleFile) = (true, next(flag))
     case "--mode":
         guard let mode = DHCPMode(rawValue: next(flag)) else { fail(usage) }
         config.mode = mode

@@ -5,7 +5,7 @@
 set -uo pipefail
 self=$(realpath "$0"); cd "$(dirname "$self")/.."
 out=${1:-dist/e2e}; mkdir -p "$out"; shift
-cases=("$@"); [ $# -gt 0 ] || cases=(bios-dhcp uefi-dhcp bios-proxy uefi-proxy)
+cases=("$@"); [ $# -gt 0 ] || cases=(bios-dhcp uefi-dhcp bios-proxy uefi-proxy file-dhcp)
 if [ ${#cases[@]} -gt 1 ]; then
   jobs=(); failed=0
   for c in "${cases[@]}"; do "$self" "$(realpath "$out")" "$c" >"$out/$c.out" 2>&1 & jobs+=($!); done
@@ -38,6 +38,10 @@ root=$work/root; cp -r BootFiles "$root"; mv "$root/menu.ipxe" "$root/real.ipxe"
 # bundled undionly file first, so that file is tested as well.
 printf '#!ipxe\nisset ${net0/chip} || set net0/chip none\niseq ${net0/chip} 82540em && chain tftp://192.168.77.1/ipxe-undionly.kpxe || chain real.ipxe\n' > "$root/menu.ipxe"
 
+# One-file mode: a single image for every client, here a boot script under another name.
+wanted='loading /real.ipxe'; tool=()
+if [ "$case" = file-dhcp ]; then cp "$root/real.ipxe" "$root/image.bin"; wanted='loaded image.bin'; tool=(--file image.bin); fi
+
 failed=0
 run() { # name mode firmware
   local log=$out/$1.log args=() dns=
@@ -46,7 +50,7 @@ run() { # name mode firmware
     ip netns exec $router dnsmasq -k -p 0 --pid-file= -i eth0 --dhcp-range=192.168.77.100,192.168.77.150,1h --dhcp-leasefile="$work/leases" --log-facility=- >"$out/$1-router.log" 2>&1 &
     dns=$!; pids+=($dns); sleep 1
   fi
-  ip netns exec $ns "$bin" --interface br0 --root "$root" --mode "$2" >"$log" 2>&1 & local srv=$!; pids+=($srv)
+  ip netns exec $ns "$bin" --interface br0 --root "$root" --mode "$2" "${tool[@]}" >"$log" 2>&1 & local srv=$!; pids+=($srv)
   for _ in $(seq 30); do grep -q 'Started on' "$log" && break; sleep .3; done
   if [ "$3" = uefi ]; then
     cp /usr/share/OVMF/OVMF_VARS_4M.fd "$work/vars.fd"
@@ -60,7 +64,7 @@ run() { # name mode firmware
     -monitor unix:"$work/mon",server,nowait "${args[@]}" & local vm=$!; pids+=($vm)
   local ok=FAIL
   for _ in $(seq 50); do
-    grep -q 'loading /real.ipxe' "$log" && { ok=PASS; break; }
+    grep -q "$wanted" "$log" && { ok=PASS; break; }
     sleep 1
   done
   grep -q 'no DHCP server answered' "$log" && { echo "probe missed the router"; ok=FAIL; }
