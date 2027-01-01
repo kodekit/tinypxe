@@ -19,7 +19,7 @@ Requires macOS 14 or later, Intel or Apple silicon. No administrator password is
    - **DHCP server**: an isolated network or a direct cable. TinyPXE assigns the addresses. Give the interface a manual IP address first.
 3. Click **Start**, then network-boot the other computer with Secure Boot off.
 
-TinyPXE checks for other DHCP servers before it starts, and asks before running a second one.
+TinyPXE checks for other DHCP servers before it starts, and asks before running a second one. In DHCP server mode it keeps checking and stops if one appears.
 
 The boot folder is `~/TinyPXE`. On first launch it is filled with iPXE, wimboot and `menu.ipxe`, a starter menu you can edit. Everything in this folder is readable by the local network while the server runs; symbolic links that lead out of it are refused.
 

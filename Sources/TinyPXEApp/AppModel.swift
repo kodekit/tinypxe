@@ -101,6 +101,10 @@ final class AppModel: ObservableObject {
 
     /// Looks for other DHCP servers first: a second one can break a whole network.
     func start(force: Bool = false) {
+        if state == .stopping { // answered the conflict alert before the old server was gone
+            Task { try? await Task.sleep(for: .milliseconds(200)); start(force: force) }
+            return
+        }
         guard state == .stopped else { return }
         guard let interface else { errorMessage = "Choose a network interface that has an IPv4 address."; return }
         let settings: ServerSettings
@@ -134,10 +138,30 @@ final class AppModel: ObservableObject {
                 // Keeps the Mac awake and the app responsive while it is serving.
                 activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Serving network boot")
                 state = .running
+                if settings.config.mode == .dhcp, !force { watchForConflicts(server, on: interface) }
             } catch {
                 state = .stopped
                 append(LogEntry(.error, "Server", error.localizedDescription))
                 errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    /// Repeats the check while serving: macOS silently blocks the first one until the user
+    /// allows local network access, and a router may be plugged in later.
+    private func watchForConflicts(_ watched: PXEServer?, on interface: NetInterface) {
+        Task {
+            while true {
+                try? await Task.sleep(for: .seconds(15))
+                guard state == .running, server === watched else { return }
+                let found = await Task.detached { (try? DHCPProbe.findServers(on: interface)) ?? [] }.value
+                guard state == .running, server === watched else { return }
+                if found.isEmpty { continue }
+                let list = found.map(\.description).joined(separator: ", ")
+                append(LogEntry(.error, "Server", "Stopping: DHCP server \(list) is active on this network"))
+                stop()
+                conflict = Conflict(servers: list)
+                return
             }
         }
     }

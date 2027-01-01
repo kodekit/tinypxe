@@ -8,6 +8,10 @@ share=$(brew --prefix qemu)/share/qemu
 root=$HOME/TinyPXE-e2e; rm -rf "$root"; cp -R BootFiles "$root"
 failed=0
 
+# macOS silently drops LAN traffic until someone answers the local network prompt.
+( while sleep 1; do osascript -e 'tell application "System Events" to tell process "UserNotificationCenter" to click button "Allow" of window 1'; done >/tmp/allow.log 2>&1 ) & clicker=$!
+trap 'kill $clicker' EXIT
+
 vm() { # name firmware
   local args=(-device e1000,netdev=n,mac=52:54:00:12:34:56)
   if [ "$2" = uefi ]; then
@@ -39,7 +43,7 @@ echo "== tool, UEFI"; id -u
 vm tool-uefi uefi
 bin=$(swift build -c release --product tinypxe --show-bin-path)/tinypxe
 "$bin" --interface "$bridge" --root "$root" --mode dhcp --pool 192.168.77.100-192.168.77.120 >"$out/tool.log" 2>&1 & tool=$!
-sleep 7; mon cont
+sleep 10; mon cont
 wait_for 90 "$out/tool.log" && ok=PASS || ok=FAIL
 sleep 2; finish tool-uefi $ok; kill $tool; wait $tool; cat "$out/tool.log"
 
@@ -52,9 +56,9 @@ J
 open dist/TinyPXE.app --args --start
 sleep 9; mon cont; sleep 25
 screencapture -x "$out/app-running.png"
-finish app-bios SEEN
-# The app's log is on screen only; its DHCP lease and HTTP server prove it is serving.
-curl -s -m 5 "http://192.168.77.1/" | head -c 300; echo
-log show --last 2m --predicate 'process == "TinyPXE"' --style compact 2>/dev/null | grep -iE 'denied|local network' | head
+# The app's log is on screen only; an ARP entry for the VM proves it got our address and loaded files.
+arp -an | grep "52:54:0:12:34:56" && ok=PASS || ok=FAIL
+finish app-bios $ok
+sort /tmp/allow.log | uniq -c
 osascript -e 'quit app "TinyPXE"'; sleep 2; pgrep -x TinyPXE && { echo "app did not quit"; failed=1; }
 exit $failed

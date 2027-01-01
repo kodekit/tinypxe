@@ -68,7 +68,7 @@ final class DHCPResponder {
 
     /// `boot` is true for packets that arrived on the PXE boot server port 4011.
     func handle(_ data: [UInt8], from source: Endpoint, boot: Bool) -> Reply? {
-        guard let request = DHCPPacket(data), request.op == 1 else { return nil }
+        guard let request = DHCPPacket(data), request.op == 1, request.mac != DHCPProbe.mac else { return nil }
         guard settings.allowed.isEmpty || settings.allowed.contains(request.mac) else { return nil }
         var client = ClientInfo(request)
         if boot { return handleBoot(request, &client, source) }
@@ -269,7 +269,10 @@ final class DHCPService {
 }
 
 public enum DHCPProbe {
-    /// Broadcasts a DISCOVER and returns the servers that answer. Run before starting the server.
+    /// Random per process; our own server ignores it, so a probe also works while serving.
+    static let mac = MAC(bytes: [0x02] + (0..<5).map { _ in .random(in: 0...255) })
+
+    /// Broadcasts a DISCOVER and returns the other servers that answer.
     /// Waits long enough for servers that ping an address for about 3 s before offering it,
     /// but returns soon after the first answer.
     public static func findServers(on interface: NetInterface, seconds: TimeInterval = 5) throws -> [IPv4] {
@@ -278,7 +281,7 @@ public enum DHCPProbe {
         discover.op = 1
         discover.xid = (0..<4).map { _ in .random(in: 0...255) }
         discover.flags = [0x80, 0]
-        discover.chaddr = [0x02] + (0..<5).map { _ in .random(in: 0...255) } + [UInt8](repeating: 0, count: 10)
+        discover.chaddr = mac.bytes + [UInt8](repeating: 0, count: 10)
         discover.add(53, [DHCPType.discover.rawValue])
         discover.add(55, [1, 3, 6])
         let packet = discover.encoded()
