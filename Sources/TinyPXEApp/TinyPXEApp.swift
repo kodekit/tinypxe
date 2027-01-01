@@ -26,7 +26,7 @@ struct ContentView: View {
 
     var body: some View {
         HSplitView {
-            settings.frame(minWidth: 380, idealWidth: 410, maxWidth: 520)
+            settings.frame(minWidth: 380, idealWidth: 400, maxWidth: 420)
             VSplitView {
                 clients.frame(minHeight: 120, idealHeight: 220)
                 log.frame(minHeight: 160)

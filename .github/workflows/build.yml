@@ -33,17 +33,22 @@ jobs:
         if: always()
         with: { name: screenshot-first-launch, path: dist/e2e }
   network-boot:
-    runs-on: macos-26-intel
-    timeout-minutes: 20
+    # Homebrew has no prebuilt QEMU for macOS 26 on Intel, so cover the system and the processor separately.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Install QEMU and build
         run: |
           brew install --quiet qemu >/dev/null & qemu=$!
-          ARCHS=x86_64 scripts/build-app.sh
+          ARCHS=$(uname -m) scripts/build-app.sh
           swift build -c release --product tinypxe
           wait $qemu
       - run: scripts/e2e-macos.sh
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: screenshots-network-boot, path: dist/e2e }
+        with: { name: screenshots-network-boot-${{ matrix.os }}, path: dist/e2e }
