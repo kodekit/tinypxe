@@ -1,0 +1,49 @@
+name: build
+on:
+  push:
+    branches: ['**']
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+  app:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/build-app.sh
+      - name: First launch on a clean account
+        run: |
+          mkdir -p dist/e2e
+          open dist/TinyPXE.app; sleep 6
+          screencapture -x dist/e2e/app-first-launch.png
+          ls -l ~/TinyPXE
+          osascript -e 'quit app "TinyPXE"'
+      - uses: actions/upload-artifact@v4
+        with: { name: TinyPXE, path: dist/TinyPXE-*.zip, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshot-first-launch, path: dist/e2e }
+  network-boot:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install QEMU and build
+        run: |
+          brew install --quiet qemu >/dev/null & qemu=$!
+          ARCHS=x86_64 scripts/build-app.sh
+          swift build -c release --product tinypxe
+          wait $qemu
+      - run: scripts/e2e-macos.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots-network-boot, path: dist/e2e }
