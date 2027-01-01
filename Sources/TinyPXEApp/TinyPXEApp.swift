@@ -191,10 +191,10 @@ struct ContentView: View {
 
     private var clients: some View {
         Table(model.clients) {
-            TableColumn("MAC address") { Text($0.mac).monospaced() }.width(min: 130, ideal: 140)
-            TableColumn("IP address") { Text($0.ip).monospaced() }.width(min: 100, ideal: 110)
+            TableColumn("MAC address") { Text($0.mac).monospaced() }.width(min: 145, ideal: 145)
+            TableColumn("IP address") { Text($0.ip).monospaced() }.width(min: 125, ideal: 125)
             TableColumn("Type", value: \.type).width(min: 90, ideal: 110)
-            TableColumn("Activity", value: \.activity).width(min: 140, ideal: 220)
+            TableColumn("Activity", value: \.activity).width(min: 120, ideal: 220)
         }
         .overlay {
             if model.clients.isEmpty { Text("No clients yet").foregroundStyle(.secondary) }
