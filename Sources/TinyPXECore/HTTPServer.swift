@@ -38,14 +38,14 @@ final class BootFile {
 
 /// Static HTTP/1.1 file server: GET, HEAD, single ranges (needed by iPXE sanboot), folder listings.
 final class HTTPService {
-    private let settings: Settings
+    private let settings: ServerSettings
     private let events: Events
     private let lifetime: Lifetime
     private let lock = NSLock()
     private var connections = 0
     private static let maxConnections = 64
 
-    init(_ settings: Settings, events: Events, lifetime: Lifetime) throws {
+    init(_ settings: ServerSettings, events: Events, lifetime: Lifetime) throws {
         self.settings = settings
         self.events = events
         self.lifetime = lifetime

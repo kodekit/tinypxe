@@ -61,7 +61,7 @@ public struct ServerConfig: Codable, Equatable, Sendable {
 }
 
 /// A `ServerConfig` checked against an interface and parsed into usable values.
-public struct Settings: Sendable {
+public struct ServerSettings: Sendable {
     public let config: ServerConfig
     public let interface: NetInterface
     public let root: String

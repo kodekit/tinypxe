@@ -93,7 +93,7 @@ final class AppModel: ObservableObject {
     }
 
     var missingFiles: [String] {
-        guard let interface, let settings = try? Settings(config, interface: interface) else { return [] }
+        guard let interface, let settings = try? ServerSettings(config, interface: interface) else { return [] }
         return settings.missingFiles
     }
 
@@ -103,8 +103,8 @@ final class AppModel: ObservableObject {
     func start(force: Bool = false) {
         guard state == .stopped else { return }
         guard let interface else { errorMessage = "Choose a network interface that has an IPv4 address."; return }
-        let settings: Settings
-        do { settings = try Settings(config, interface: interface) } catch { errorMessage = error.localizedDescription; return }
+        let settings: ServerSettings
+        do { settings = try ServerSettings(config, interface: interface) } catch { errorMessage = error.localizedDescription; return }
         state = .starting
         Task {
             if !force {

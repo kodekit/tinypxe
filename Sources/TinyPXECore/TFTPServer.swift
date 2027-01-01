@@ -2,14 +2,14 @@ import Foundation
 
 /// Read-only TFTP (RFC 1350) with blksize, tsize, timeout (RFC 2348/2349) and windowsize (RFC 7440).
 final class TFTPService {
-    private let settings: Settings
+    private let settings: ServerSettings
     private let events: Events
     private let lifetime: Lifetime
     private let lock = NSLock()
     private var active: Set<Endpoint> = []
     private static let maxTransfers = 64
 
-    init(_ settings: Settings, events: Events, lifetime: Lifetime, port: UInt16 = 69) throws {
+    init(_ settings: ServerSettings, events: Events, lifetime: Lifetime, port: UInt16 = 69) throws {
         self.settings = settings
         self.events = events
         self.lifetime = lifetime

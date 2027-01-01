@@ -56,11 +56,11 @@ struct LeaseTable {
 final class DHCPResponder {
     struct Reply { var packet: DHCPPacket; var destination: Endpoint }
 
-    private let settings: Settings
+    private let settings: ServerSettings
     private let events: Events
     private var leases: LeaseTable
 
-    init(_ settings: Settings, events: Events) {
+    init(_ settings: ServerSettings, events: Events) {
         self.settings = settings
         self.events = events
         leases = LeaseTable(pool: settings.pool, reserved: Set([settings.interface.ip] + [settings.router].compactMap { $0 } + settings.dns))
@@ -242,7 +242,7 @@ final class DHCPService {
     private let responder: DHCPResponder
     private let lock = NSLock()
 
-    init(_ settings: Settings, events: Events, lifetime: Lifetime) throws {
+    init(_ settings: ServerSettings, events: Events, lifetime: Lifetime) throws {
         responder = DHCPResponder(settings, events: events)
         let name = settings.interface.name
         // 4011 answers ProxyDHCP clients that ask the boot server directly.

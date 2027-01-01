@@ -33,7 +33,7 @@ struct Events: Sendable {
 public final class PXEServer: @unchecked Sendable {
     private let lifetime = Lifetime()
 
-    public init(_ settings: Settings, events handler: @escaping @Sendable (ServerEvent) -> Void) throws {
+    public init(_ settings: ServerSettings, events handler: @escaping @Sendable (ServerEvent) -> Void) throws {
         let events = Events(send: handler)
         do {
             if settings.config.tftpEnabled { _ = try TFTPService(settings, events: events, lifetime: lifetime) }

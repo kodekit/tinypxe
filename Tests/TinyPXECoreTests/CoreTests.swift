@@ -24,11 +24,11 @@ final class CoreTests: XCTestCase {
     }
     override func tearDown() { try? FileManager.default.removeItem(atPath: root) }
 
-    private func settings(_ change: (inout ServerConfig) -> Void = { _ in }) throws -> Settings {
+    private func settings(_ change: (inout ServerConfig) -> Void = { _ in }) throws -> ServerSettings {
         var config = ServerConfig()
         config.root = root
         change(&config)
-        return try Settings(config, interface: lan)
+        return try ServerSettings(config, interface: lan)
     }
 
     private func responder(_ change: (inout ServerConfig) -> Void = { _ in }) throws -> DHCPResponder {
@@ -178,11 +178,11 @@ final class CoreTests: XCTestCase {
 
     // MARK: Real sockets on loopback
 
-    private func loopback() throws -> Settings {
+    private func loopback() throws -> ServerSettings {
         var config = ServerConfig()
         config.root = root
         config.httpPort = 18080
-        return try Settings(config, interface: NetInterface(name: loopbackName, ip: IPv4("127.0.0.1")!, mask: IPv4("255.0.0.0")!))
+        return try ServerSettings(config, interface: NetInterface(name: loopbackName, ip: IPv4("127.0.0.1")!, mask: IPv4("255.0.0.0")!))
     }
 
     private func tftp(_ file: String, _ options: [String], window: Int = 1, block: Int = 512, dropOnce: Bool = false) throws -> (data: [UInt8], oack: Bool, error: UInt8?) {

@@ -68,7 +68,7 @@ struct ContentView: View {
         }
     }
 
-    // MARK: Settings
+    // MARK: ServerSettings
 
     private var settings: some View {
         Form {

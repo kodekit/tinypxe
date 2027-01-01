@@ -61,7 +61,7 @@ guard let interface = NetInterface.all().first(where: { $0.name == config.interf
 }
 
 do {
-    let settings = try Settings(config, interface: interface)
+    let settings = try ServerSettings(config, interface: interface)
     do {
         let others = try DHCPProbe.findServers(on: interface)
         let names = others.map(\.description).joined(separator: ", ")
