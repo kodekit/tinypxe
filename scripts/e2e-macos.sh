@@ -43,11 +43,11 @@ sleep 7; mon cont
 wait_for 90 "$out/tool.log" && ok=PASS || ok=FAIL
 sleep 2; finish tool-uefi $ok; kill $tool; wait $tool; cat "$out/tool.log"
 
-echo "== app, BIOS"
+echo "== app, BIOS, one-file mode"; cp "$root/menu.ipxe" "$root/image.bin"
 support="$HOME/Library/Application Support/TinyPXE"; mkdir -p "$support"
 vm app-bios bios
 cat > "$support/config.json" <<J
-{"interface":"$bridge","mode":"dhcp","root":"$root","poolStart":"192.168.77.100","poolEnd":"192.168.77.120"}
+{"interface":"$bridge","mode":"dhcp","root":"$root","poolStart":"192.168.77.100","poolEnd":"192.168.77.120","useSingleFile":true,"singleFile":"image.bin"}
 J
 open dist/TinyPXE.app --args --start
 sleep 9; mon cont; sleep 25

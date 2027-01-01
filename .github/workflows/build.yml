@@ -51,4 +51,4 @@ jobs:
       - run: scripts/e2e-macos.sh
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: screenshots-network-boot-${{ matrix.os }}, path: dist/e2e }
+        with: { name: 'screenshots-network-boot-${{ matrix.os }}', path: dist/e2e }
